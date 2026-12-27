@@ -1,0 +1,236 @@
+
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <string>
+#include <algorithm>
+#include <iomanip>
+#include <limits>
+using namespace std;
+
+struct Contact {
+    string name, phone, email;
+};
+
+vector<Contact> contacts;
+
+// Save contacts to file
+void saveContacts() {
+    ofstream file("contacts.txt");
+
+    for (const auto &c : contacts) {
+        file << c.name << "|" << c.phone
+             << "|" << c.email << "\n";
+    }
+}
+
+// Load contacts from file
+void loadContacts() {
+    ifstream file("contacts.txt");
+    string line;
+
+    while (getline(file, line)) {
+        size_t p1 = line.find('|');
+        size_t p2 = line.find('|', p1 + 1);
+
+        if (p1 == string::npos || p2 == string::npos)
+            continue;
+
+        Contact c;
+        c.name = line.substr(0, p1);
+        c.phone = line.substr(p1 + 1, p2 - p1 - 1);
+        c.email = line.substr(p2 + 1);
+
+        if (!c.name.empty() && c.phone.size() == 10 &&
+            all_of(c.phone.begin(), c.phone.end(),
+                   [](unsigned char ch) { return ch >= '0' && ch <= '9'; })) {
+            contacts.push_back(c);
+        }
+    }
+}
+
+// Sort contacts by name
+void sortContacts() {
+    sort(contacts.begin(), contacts.end(),
+         [](const Contact &a, const Contact &b) {
+             return a.name < b.name;
+         });
+}
+
+// Add contact
+void addContact() {
+    Contact c;
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "\nEnter name: ";
+    getline(cin, c.name);
+
+    if (c.name.empty()) {
+        cout << "Name cannot be empty!\n";
+        return;
+    }
+
+    cout << "Enter phone (10 digits): ";
+    getline(cin, c.phone);
+
+    if (c.phone.size() != 10 ||
+        !all_of(c.phone.begin(), c.phone.end(),
+                [](unsigned char ch) { return ch >= '0' && ch <= '9'; })) {
+        cout << "Invalid phone number!\n";
+        return;
+    }
+
+    for (const auto &contact : contacts) {
+        if (contact.phone == c.phone) {
+            cout << "Phone number already exists!\n";
+            return;
+        }
+    }
+
+    cout << "Enter email: ";
+    getline(cin, c.email);
+
+    contacts.push_back(c);
+    sortContacts();
+    saveContacts();
+
+    cout << "Contact added successfully!\n";
+}
+
+// View all contacts
+void viewContacts() {
+    sortContacts();
+
+    cout << "\n========== CONTACT LIST ==========\n";
+
+    if (contacts.empty()) {
+        cout << "No contacts found.\n";
+        return;
+    }
+
+    cout << left << setw(20) << "Name"
+         << setw(15) << "Phone"
+         << "Email\n";
+
+    cout << "-----------------------------------------------\n";
+
+    for (const auto &c : contacts) {
+        cout << left << setw(20) << c.name
+             << setw(15) << c.phone
+             << c.email << endl;
+    }
+}
+
+// Search contacts
+void searchContact() {
+    string key;
+    bool found = false;
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "\nEnter name or phone to search: ";
+    getline(cin, key);
+
+    cout << "\nSearch Results:\n";
+
+    for (const auto &c : contacts) {
+        if (c.name.find(key) != string::npos ||
+            c.phone.find(key) != string::npos) {
+
+            cout << "\nName  : " << c.name;
+            cout << "\nPhone : " << c.phone;
+            cout << "\nEmail : " << c.email << endl;
+
+            found = true;
+        }
+    }
+
+    if (!found)
+        cout << "Contact not found!\n";
+}
+
+// Delete contact
+void deleteContact() {
+    string phone;
+    char confirm;
+
+    cout << "\nEnter phone number of contact to delete: ";
+    cin >> phone;
+
+    for (auto it = contacts.begin(); it != contacts.end(); ++it) {
+        if (it->phone == phone) {
+            cout << "\nName: " << it->name;
+            cout << "\nPhone: " << it->phone;
+            cout << "\nEmail: " << it->email << endl;
+
+            cout << "Are you sure you want to delete? (y/n): ";
+            cin >> confirm;
+
+            if (confirm == 'y' || confirm == 'Y') {
+                contacts.erase(it);
+                saveContacts();
+                cout << "Contact deleted successfully!\n";
+            } else {
+                cout << "Deletion cancelled.\n";
+            }
+
+            return;
+        }
+    }
+
+    cout << "Contact not found!\n";
+}
+
+// Main function
+int main() {
+    loadContacts();
+
+    int choice;
+
+    do {
+        cout << "\n===== CONTACT MANAGEMENT SYSTEM =====\n";
+        cout << "1. Add Contact\n";
+        cout << "2. View All Contacts\n";
+        cout << "3. Search Contact\n";
+        cout << "4. Delete Contact\n";
+        cout << "5. Exit\n";
+        cout << "Enter your choice: ";
+
+        if (!(cin >> choice)) {
+            cout << "Invalid input! Enter a number.\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            continue;
+        }
+
+        switch (choice) {
+            case 1:
+                addContact();
+                break;
+
+            case 2:
+                viewContacts();
+                break;
+
+            case 3:
+                searchContact();
+                break;
+
+            case 4:
+                deleteContact();
+                break;
+
+            case 5:
+                saveContacts();
+                cout << "Contacts saved. Goodbye!\n";
+                break;
+
+            default:
+                cout << "Invalid choice! Try again.\n";
+        }
+
+    } while (choice != 5);
+
+    return 0;
+}
